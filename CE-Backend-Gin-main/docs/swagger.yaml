@@ -1,0 +1,902 @@
+basePath: /api
+definitions:
+  handlers.loginReq:
+    properties:
+      password:
+        type: string
+      username:
+        type: string
+    required:
+    - password
+    - username
+    type: object
+  handlers.registerReq:
+    properties:
+      email:
+        type: string
+      password:
+        minLength: 6
+        type: string
+      username:
+        type: string
+    required:
+    - email
+    - password
+    - username
+    type: object
+  handlers.updateReq:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+      username:
+        type: string
+    type: object
+  models.Conversation:
+    properties:
+      createdAt:
+        type: string
+      id:
+        type: string
+      isActive:
+        type: boolean
+      isPinned:
+        type: boolean
+      lastMessageAt:
+        type: string
+      messageCount:
+        type: integer
+      messages:
+        items:
+          $ref: '#/definitions/models.Message'
+        type: array
+      summary:
+        type: string
+      title:
+        type: string
+      updatedAt:
+        type: string
+      user:
+        $ref: '#/definitions/models.User'
+      userId:
+        type: string
+    type: object
+  models.Message:
+    properties:
+      attachments:
+        type: string
+      content:
+        type: string
+      conversation:
+        $ref: '#/definitions/models.Conversation'
+      conversationId:
+        type: string
+      createdAt:
+        type: string
+      id:
+        type: string
+      metadata:
+        type: string
+      role:
+        type: string
+    type: object
+  models.NotificationLog:
+    properties:
+      channel:
+        type: string
+      content:
+        type: string
+      createdAt:
+        type: string
+      error:
+        type: string
+      id:
+        type: string
+      platform:
+        type: string
+      retryCount:
+        type: integer
+      schedule:
+        $ref: '#/definitions/models.Schedule'
+      scheduleId:
+        type: string
+      sentAt:
+        type: string
+      status:
+        type: string
+      title:
+        type: string
+      user:
+        $ref: '#/definitions/models.User'
+      userId:
+        type: string
+    type: object
+  models.Schedule:
+    properties:
+      allDay:
+        type: boolean
+      attachments:
+        description: JSON string
+        type: string
+      createdAt:
+        type: string
+      daomengId:
+        type: string
+      description:
+        type: string
+      endTime:
+        type: string
+      id:
+        type: string
+      location:
+        type: string
+      notes:
+        type: string
+      participants:
+        type: string
+      priority:
+        type: string
+      recurrence:
+        type: string
+      startTime:
+        type: string
+      status:
+        type: string
+      title:
+        type: string
+      type:
+        type: string
+      updatedAt:
+        type: string
+      user:
+        $ref: '#/definitions/models.User'
+      userId:
+        type: string
+    type: object
+  models.User:
+    properties:
+      conversations:
+        items:
+          $ref: '#/definitions/models.Conversation'
+        type: array
+      createdAt:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+      notificationEmail:
+        type: string
+      notificationLogs:
+        items:
+          $ref: '#/definitions/models.NotificationLog'
+        type: array
+      schedules:
+        items:
+          $ref: '#/definitions/models.Schedule'
+        type: array
+      updatedAt:
+        type: string
+      username:
+        type: string
+      webhookConfigs:
+        items:
+          $ref: '#/definitions/models.WebhookConfig'
+        type: array
+    type: object
+  models.WebhookConfig:
+    properties:
+      createdAt:
+        type: string
+      id:
+        type: string
+      isActive:
+        type: boolean
+      isBackup:
+        type: boolean
+      isPrimary:
+        type: boolean
+      lastTestedAt:
+        type: string
+      name:
+        type: string
+      notifyDailySummary:
+        type: boolean
+      notifyOnCancel:
+        type: boolean
+      notifyOnConflict:
+        type: boolean
+      notifyOnCreate:
+        type: boolean
+      notifyOnReminder:
+        type: boolean
+      notifyOnUpdate:
+        type: boolean
+      notifyWeeklySummary:
+        type: boolean
+      platform:
+        type: string
+      reminderMinutes:
+        type: integer
+      testMessage:
+        type: string
+      testStatus:
+        type: string
+      updatedAt:
+        type: string
+      user:
+        $ref: '#/definitions/models.User'
+      userId:
+        type: string
+      webhookUrl:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact:
+    email: support@swagger.io
+    name: API Support
+    url: http://www.swagger.io/support
+  description: This is a SAAS backend server using Gin.
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  termsOfService: http://swagger.io/terms/
+  title: SAAS Backend API
+  version: "1.0"
+paths:
+  /conversations:
+    get:
+      consumes:
+      - application/json
+      description: 获取当前用户的对话列表
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.Conversation'
+            type: array
+      security:
+      - Bearer: []
+      summary: 获取对话列表
+      tags:
+      - conversation
+    post:
+      consumes:
+      - application/json
+      description: 创建新对话
+      parameters:
+      - description: 对话信息
+        in: body
+        name: conversation
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.Conversation'
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+      security:
+      - Bearer: []
+      summary: 创建对话
+      tags:
+      - conversation
+  /conversations/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: 删除指定对话及其所有消息
+      parameters:
+      - description: 对话ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+      security:
+      - Bearer: []
+      summary: 删除对话
+      tags:
+      - conversation
+    get:
+      consumes:
+      - application/json
+      description: 根据ID获取对话详情
+      parameters:
+      - description: 对话ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Conversation'
+        "404":
+          description: Not Found
+          schema:
+            type: object
+      security:
+      - Bearer: []
+      summary: 获取对话详情
+      tags:
+      - conversation
+  /conversations/{id}/messages:
+    post:
+      consumes:
+      - application/json
+      description: 向指定对话添加新消息，并获取AI回复
+      parameters:
+      - description: 对话ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 消息内容
+        in: body
+        name: message
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.Message'
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      security:
+      - Bearer: []
+      summary: 添加消息
+      tags:
+      - conversation
+  /conversations/{id}/messages/stream:
+    post:
+      consumes:
+      - application/json
+      description: 向指定对话添加新消息，并通过 SSE 流式获取AI回复
+      parameters:
+      - description: 对话ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 消息内容
+        in: body
+        name: message
+        required: true
+        schema:
+          type: object
+      produces:
+      - text/event-stream
+      responses:
+        "200":
+          description: SSE stream
+          schema:
+            type: string
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      security:
+      - Bearer: []
+      summary: 添加消息（流式）
+      tags:
+      - conversation
+  /conversations/{id}/title:
+    put:
+      consumes:
+      - application/json
+      description: 更新指定对话的标题
+      parameters:
+      - description: 对话ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 标题信息
+        in: body
+        name: title
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Conversation'
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+      security:
+      - Bearer: []
+      summary: 更新对话标题
+      tags:
+      - conversation
+  /login:
+    post:
+      consumes:
+      - application/json
+      description: 用户登录获取token
+      parameters:
+      - description: 登录凭据
+        in: body
+        name: credentials
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.loginReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "401":
+          description: Unauthorized
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      summary: 用户登录
+      tags:
+      - auth
+  /profile:
+    get:
+      consumes:
+      - application/json
+      description: 获取当前登录用户的资料
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+      security:
+      - Bearer: []
+      summary: 获取用户资料
+      tags:
+      - user
+    put:
+      consumes:
+      - application/json
+      description: 更新当前登录用户的资料
+      parameters:
+      - description: 更新信息
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.updateReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      security:
+      - Bearer: []
+      summary: 更新用户资料
+      tags:
+      - user
+  /register:
+    post:
+      consumes:
+      - application/json
+      description: 创建新用户账户
+      parameters:
+      - description: 用户信息
+        in: body
+        name: user
+        required: true
+        schema:
+          $ref: '#/definitions/handlers.registerReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "409":
+          description: Conflict
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      summary: 用户注册
+      tags:
+      - auth
+  /schedules:
+    get:
+      consumes:
+      - application/json
+      description: 获取当前用户的日程列表
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.Schedule'
+            type: array
+      security:
+      - Bearer: []
+      summary: 获取日程列表
+      tags:
+      - schedule
+    post:
+      consumes:
+      - application/json
+      description: 创建新日程
+      parameters:
+      - description: 日程信息
+        in: body
+        name: schedule
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.Schedule'
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      security:
+      - Bearer: []
+      summary: 创建日程
+      tags:
+      - schedule
+  /schedules/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: 删除指定日程
+      parameters:
+      - description: 日程ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+      security:
+      - Bearer: []
+      summary: 删除日程
+      tags:
+      - schedule
+    get:
+      consumes:
+      - application/json
+      description: 根据ID获取日程详情
+      parameters:
+      - description: 日程ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Schedule'
+        "404":
+          description: Not Found
+          schema:
+            type: object
+      security:
+      - Bearer: []
+      summary: 获取日程详情
+      tags:
+      - schedule
+    put:
+      consumes:
+      - application/json
+      description: 更新指定日程信息
+      parameters:
+      - description: 日程ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 更新信息
+        in: body
+        name: schedule
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Schedule'
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+      security:
+      - Bearer: []
+      summary: 更新日程
+      tags:
+      - schedule
+  /users/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: 根据ID删除用户
+      parameters:
+      - description: 用户ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            type: object
+      security:
+      - Bearer: []
+      summary: 删除用户
+      tags:
+      - user
+    get:
+      consumes:
+      - application/json
+      description: 根据用户ID获取用户信息
+      parameters:
+      - description: 用户ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+      security:
+      - Bearer: []
+      summary: 根据ID获取用户
+      tags:
+      - user
+  /webhooks:
+    get:
+      consumes:
+      - application/json
+      description: 获取当前用户的Webhook配置列表
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.WebhookConfig'
+            type: array
+      security:
+      - Bearer: []
+      summary: 获取Webhook配置
+      tags:
+      - webhook
+    post:
+      consumes:
+      - application/json
+      description: 创建新的Webhook配置
+      parameters:
+      - description: Webhook配置
+        in: body
+        name: config
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/models.WebhookConfig'
+        "400":
+          description: Bad Request
+          schema:
+            type: object
+      security:
+      - Bearer: []
+      summary: 创建Webhook配置
+      tags:
+      - webhook
+  /webhooks/{id}:
+    delete:
+      consumes:
+      - application/json
+      description: 删除指定Webhook配置
+      parameters:
+      - description: 配置ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: object
+        "404":
+          description: Not Found
+          schema:
+            type: object
+      security:
+      - Bearer: []
+      summary: 删除Webhook配置
+      tags:
+      - webhook
+    put:
+      consumes:
+      - application/json
+      description: 更新指定Webhook配置
+      parameters:
+      - description: 配置ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 更新信息
+        in: body
+        name: config
+        required: true
+        schema:
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.WebhookConfig'
+        "404":
+          description: Not Found
+          schema:
+            type: object
+      security:
+      - Bearer: []
+      summary: 更新Webhook配置
+      tags:
+      - webhook
+securityDefinitions:
+  Bearer:
+    description: JWT token (without Bearer prefix)
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

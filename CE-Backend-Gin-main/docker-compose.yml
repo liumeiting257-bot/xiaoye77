@@ -1,0 +1,68 @@
+version: '3.8'
+
+services:
+  # ---------------------------
+  # 1. PostgreSQL 数据库服务
+  # ---------------------------
+  db:
+    image: pgvector/pgvector:pg17
+    container_name: chrono-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: chrono         # 数据库用户名
+      POSTGRES_PASSWORD: chrono_pwd # 数据库密码
+      POSTGRES_DB: chrono_db          # 默认创建的数据库名
+      TZ: Asia/Shanghai
+    volumes:
+      - ./pg_data:/var/lib/postgresql/data
+    ports:
+      # 【安全建议】生产环境建议注释掉下面这行，禁止公网直接访问数据库端口
+      # 你可以通过下面的 pgadmin 来管理，或者使用 SSH 隧道连接
+      # - "5432:5432"
+      []
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chrono"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ---------------------------
+  # 2. pgAdmin4 数据库管理界面 (Postgres 版的 phpMyAdmin)
+  # ---------------------------
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: chrono-pgadmin
+    restart: always
+    environment:
+      # 这是登录 pgAdmin 网页版的账号密码
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: chrono_admin_pwd
+    ports:
+      - "5050:80"  # 访问 http://IP:5050 进入管理界面
+    depends_on:
+      - db
+
+  # ---------------------------
+  # 3. Go 后端服务
+  # ---------------------------
+  api-server:
+    image: ghcr.io/egooai/ce-backend-gin:latest
+    container_name: chrono-backend
+    restart: always
+    ports:
+      - "8080:8080"
+    
+    environment:
+      - GIN_MODE=release
+      - TZ=Asia/Shanghai
+      - DATABASE_URL="host=db user=chrono password=chrono_pwd dbname=chrono_db port=5432 sslmode=disable TimeZone=Asia/Shanghai"
+      - JWT_SECRET=your_jwt_secret_key
+      - PORT=8080
+      - OPENAI_API_KEY=your_openai_api_key
+      - OPENAI_BASE_URL=https://api.openai.com/v1
+      - OPENAI_MODEL=gpt-3.5-turbo
+
+    # 确保数据库先启动
+    depends_on:
+      db:
+        condition: service_healthy
